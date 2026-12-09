@@ -13,7 +13,13 @@ import { api } from "@/lib/api/client";
 import { latestChangelogDate } from "@/lib/changelog";
 import { hasUnseenChangelog } from "@/lib/changelog-seen";
 import { isReportReadyToSubmit } from "@/lib/report-validation";
+import {
+  defaultTripFilterMonth,
+  defaultTripFilterYear,
+  tripMatchesPeriod,
+} from "@/lib/trip-period-filter";
 import type { Person, ReportForm, Team, Trip, WriteStatus } from "@/lib/types";
+import { nextSelectionForVisibleTrips } from "@/lib/visible-trip-selection";
 import { useTripDirectoryActions } from "@/lib/use-trip-directory-actions";
 import { uiCanvas, uiPanel, uiPanelHeader } from "@/lib/ui-tokens";
 
@@ -34,6 +40,7 @@ export function TripReportDashboard() {
     message: string;
   } | null>(null);
   const directoryFrame = useRef<number | null>(null);
+  const selectionRef = useRef({ tripId: "", participantId: "" });
   const directoryTimer = useRef<number | null>(null);
   const arrivalTimer = useRef<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,9 +65,13 @@ export function TripReportDashboard() {
         setTeams(nextTeams);
         setTrips(nextTrips);
 
-        const firstTrip = nextTrips[0];
-        setSelectedTripId(firstTrip?.id ?? "");
-        setSelectedParticipantId(firstTrip?.participants[0]?.id ?? "");
+        const year = defaultTripFilterYear();
+        const month = defaultTripFilterMonth();
+        const firstVisible = nextTrips.find((trip) =>
+          tripMatchesPeriod(trip.startDate, trip.endDate, year, month),
+        );
+        setSelectedTripId(firstVisible?.id ?? "");
+        setSelectedParticipantId(firstVisible?.participants[0]?.id ?? "");
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -147,6 +158,20 @@ export function TripReportDashboard() {
     () => trips.find((trip) => trip.id === selectedTripId) ?? null,
     [trips, selectedTripId],
   );
+  selectionRef.current = {
+    tripId: selectedTripId,
+    participantId: selectedParticipantId,
+  };
+
+  const handleVisibleTripsChange = useCallback((visible: Trip[]) => {
+    const { tripId, participantId } = selectionRef.current;
+    const next = nextSelectionForVisibleTrips(visible, tripId, participantId);
+    if (!next) return;
+    if (next.tripId !== tripId) setSelectedTripId(next.tripId);
+    if (next.participantId !== participantId) {
+      setSelectedParticipantId(next.participantId);
+    }
+  }, []);
 
   const selectedParticipant = useMemo(
     () =>
@@ -525,6 +550,7 @@ export function TripReportDashboard() {
           trips={trips}
           selectedTripId={selectedTripId}
           onSelectTrip={handleSelectTrip}
+          onVisibleTripsChange={handleVisibleTripsChange}
           onAddTrip={handleAddTrip}
           onUpdateTrip={handleUpdateTrip}
           onDeleteTrip={handleDeleteTrip}
