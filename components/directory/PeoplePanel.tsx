@@ -14,6 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { isResignedPerson } from "@/components/PersonNameLabel";
+import { BodyPortal } from "@/components/directory/BodyPortal";
 import { SortablePersonCard } from "@/components/directory/SortablePersonCard";
 import type { Person, Team } from "@/lib/types";
 
@@ -135,31 +136,33 @@ export function PeoplePanel({
                 ))}
               </div>
             </SortableContext>
-            <DragOverlay dropAnimation={null}>
-              {activePerson ? (
-                <div className="flex items-center gap-2 overflow-hidden rounded-xl border border-edge bg-surface px-4 py-3 shadow-[0_8px_24px_rgba(25,31,40,0.16)]">
-                  <p className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                    <span className="truncate text-[14px] font-bold text-ink">
-                      {activePerson.name}
-                    </span>
-                    {activePerson.rank ? (
-                      <span className="shrink-0 text-[13px] font-bold text-ink">
-                        {activePerson.rank}
+            <BodyPortal>
+              <DragOverlay dropAnimation={null}>
+                {activePerson ? (
+                  <div className="flex items-center gap-2 overflow-hidden rounded-xl border border-edge bg-surface px-4 py-3 shadow-[0_8px_24px_rgba(25,31,40,0.16)]">
+                    <p className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                      <span className="truncate text-[14px] font-bold text-ink">
+                        {activePerson.name}
                       </span>
-                    ) : null}
-                  </p>
-                  <span
-                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
-                      isResignedPerson(activePerson)
-                        ? "bg-danger-soft text-danger"
-                        : "bg-surface-muted text-ink-subtle"
-                    }`}
-                  >
-                    {isResignedPerson(activePerson) ? "퇴사" : "재직"}
-                  </span>
-                </div>
-              ) : null}
-            </DragOverlay>
+                      {activePerson.rank ? (
+                        <span className="shrink-0 text-[13px] font-bold text-ink">
+                          {activePerson.rank}
+                        </span>
+                      ) : null}
+                    </p>
+                    <span
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                        isResignedPerson(activePerson)
+                          ? "bg-danger-soft text-danger"
+                          : "bg-surface-muted text-ink-subtle"
+                      }`}
+                    >
+                      {isResignedPerson(activePerson) ? "퇴사" : "재직"}
+                    </span>
+                  </div>
+                ) : null}
+              </DragOverlay>
+            </BodyPortal>
           </DndContext>
         )}
       </div>

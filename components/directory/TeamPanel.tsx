@@ -13,6 +13,7 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { BodyPortal } from "@/components/directory/BodyPortal";
 import type { Person, Team } from "@/lib/types";
 import { countActiveMembers } from "@/components/directory/directory-utils";
 import { SortableTeamCard } from "@/components/directory/SortableTeamCard";
@@ -167,20 +168,22 @@ export function TeamPanel({
                 ))}
               </div>
             </SortableContext>
-            <DragOverlay dropAnimation={null}>
-              {activeTeam ? (
-                <div className="overflow-hidden rounded-xl border border-edge bg-surface px-3 py-3 shadow-[0_8px_24px_rgba(25,31,40,0.16)]">
-                  <p className="truncate text-[14px] font-bold text-ink">
-                    {activeTeam.name}{" "}
-                    <span className="font-medium text-ink-subtle">
-                      (
-                      {countActiveMembers(activeTeam.memberIds, peopleById)}
-                      명)
-                    </span>
-                  </p>
-                </div>
-              ) : null}
-            </DragOverlay>
+            <BodyPortal>
+              <DragOverlay dropAnimation={null}>
+                {activeTeam ? (
+                  <div className="overflow-hidden rounded-xl border border-edge bg-surface px-3 py-3 shadow-[0_8px_24px_rgba(25,31,40,0.16)]">
+                    <p className="truncate text-[14px] font-bold text-ink">
+                      {activeTeam.name}{" "}
+                      <span className="font-medium text-ink-subtle">
+                        (
+                        {countActiveMembers(activeTeam.memberIds, peopleById)}
+                        명)
+                      </span>
+                    </p>
+                  </div>
+                ) : null}
+              </DragOverlay>
+            </BodyPortal>
           </DndContext>
         )}
       </div>
