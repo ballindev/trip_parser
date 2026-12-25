@@ -60,6 +60,7 @@ type TripListPanelProps = {
   trips: Trip[];
   selectedTripId: string;
   onSelectTrip: (tripId: string) => void;
+  onVisibleTripsChange: (trips: Trip[]) => void;
   onAddTrip: (values: TripFormValues) => void;
   onUpdateTrip: (tripId: string, values: TripFormValues) => void;
   onDeleteTrip: (tripId: string) => void;
@@ -76,6 +77,7 @@ export function TripListPanel({
   trips,
   selectedTripId,
   onSelectTrip,
+  onVisibleTripsChange,
   onAddTrip,
   onUpdateTrip,
   onDeleteTrip,
@@ -122,6 +124,21 @@ export function TripListPanel({
       );
     });
   }, [periodTrips, searchQuery]);
+
+  const visibleTripKey = trips
+    .map((trip) => `${trip.id}\0${trip.startDate}\0${trip.endDate}`)
+    .join("\n");
+
+  useEffect(() => {
+    onVisibleTripsChange(filteredTrips);
+  }, [
+    filteredTrips,
+    monthFilter,
+    onVisibleTripsChange,
+    searchQuery,
+    visibleTripKey,
+    yearFilter,
+  ]);
 
   useEffect(() => {
     if (!arrivalToken || !selectedTripId) return;

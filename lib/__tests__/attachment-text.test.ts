@@ -69,4 +69,57 @@ describe("buildAttachmentText — 단일 항목 제목: 내용", () => {
     expect(text).toMatch(/교통비: 대중교통 /);
     expect(text).not.toContain("  가. 대중교통");
   });
+
+  it("식비와 사업추진비에는 일차 대신 실제 날짜를 적는다", () => {
+    const trip = makeTrip({
+      startDate: "2026-03-10",
+      endDate: "2026-03-11",
+      participants: [
+        makeParticipant({
+          form: makeForm({
+            startDate: "2026-03-10",
+            endDate: "2026-03-11",
+            dailyHours: [
+              {
+                date: "2026-03-10",
+                startTime: "09:00",
+                endTime: "18:00",
+                hours: 9,
+                morningClaim: null,
+              },
+              {
+                date: "2026-03-11",
+                startTime: "09:00",
+                endTime: "18:00",
+                hours: 9,
+                morningClaim: null,
+              },
+            ],
+            dailyMeals: [
+              {
+                date: "2026-03-10",
+                breakfast: false,
+                lunch: true,
+                dinner: false,
+              },
+              {
+                date: "2026-03-11",
+                breakfast: false,
+                lunch: false,
+                dinner: false,
+              },
+            ],
+            transportItems: [],
+            lodgingItems: [],
+          }),
+        }),
+      ],
+    });
+
+    const text = buildAttachmentText(trip);
+    expect(text).toMatch(/식비[\s\S]*3월 11일 \(수\) :/);
+    expect(text).toMatch(/사업추진비[\s\S]*3월 10일 \(화\) :/);
+    expect(text).not.toContain("일차");
+    expect(text).not.toContain("2026.");
+  });
 });

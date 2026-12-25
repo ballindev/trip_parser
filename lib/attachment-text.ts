@@ -5,7 +5,7 @@ import {
   MEAL_UNIT_RATE,
 } from "@/lib/attachment-rates";
 import { eligibleMeals } from "@/lib/daily-meals";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatWeekday } from "@/lib/format";
 import { isLocalRegion } from "@/lib/regions";
 import { calcCostLineTotal } from "@/lib/transport-cost";
 import type {
@@ -68,15 +68,19 @@ function won(value: number): string {
   return `${formatCurrency(value)} 원`;
 }
 
-function dayIndexFromStart(startDate: string, date: string): number {
-  if (!startDate || !date || date < startDate) return 0;
-  const start = new Date(`${startDate}T00:00:00`);
-  const current = new Date(`${date}T00:00:00`);
-  return Math.round((current.getTime() - start.getTime()) / 86_400_000) + 1;
-}
-
 function formatNames(names: string[]): string {
   return names.join(", ");
+}
+
+/** 붙임 식비·사업추진비 날짜. 연도 없이 `12월 14일 (월)`. */
+function formatAttachmentMealDate(isoDate: string): string {
+  const [, month, day] = isoDate.slice(0, 10).split("-");
+  const monthNum = Number(month);
+  const dayNum = Number(day);
+  if (!monthNum || !dayNum) return isoDate;
+  const label = `${monthNum}월 ${dayNum}일`;
+  const weekday = formatWeekday(isoDate);
+  return weekday ? `${label} (${weekday})` : label;
 }
 
 function joinLines(sections: string[]): string {
@@ -264,7 +268,7 @@ function buildDailyAllowanceSection(
 
 function buildMealSection(participants: Participant[]): string {
   type PaidGroup = {
-    dayIndex: number;
+    date: string;
     mealKey: string;
     mealLabels: string[];
     mealCount: number;
@@ -272,7 +276,7 @@ function buildMealSection(participants: Participant[]): string {
   };
 
   type BizGroup = {
-    dayIndex: number;
+    date: string;
     mealKey: string;
     mealLabels: string[];
     names: string[];
@@ -287,20 +291,19 @@ function buildMealSection(participants: Participant[]): string {
     const meals = mealByDate(participant);
 
     for (const day of participant.form.dailyHours ?? []) {
-      const dayIndex = dayIndexFromStart(startDate, day.date);
-      if (dayIndex <= 0) continue;
+      if (!startDate || !day.date || day.date < startDate) continue;
 
       const { paid, biz } = paidAndBizMeals(day, meals.get(day.date));
 
       if (paid.length > 0) {
         const mealKey = paid.join(",");
-        const key = `${dayIndex}|${mealKey}`;
+        const key = `${day.date}|${mealKey}`;
         const existing = paidGroups.get(key);
         if (existing) {
           existing.names.push(participant.name);
         } else {
           paidGroups.set(key, {
-            dayIndex,
+            date: day.date,
             mealKey,
             mealLabels: paid,
             mealCount: paid.length,
@@ -311,13 +314,13 @@ function buildMealSection(participants: Participant[]): string {
 
       if (biz.length > 0) {
         const mealKey = biz.join(",");
-        const key = `${dayIndex}|${mealKey}`;
+        const key = `${day.date}|${mealKey}`;
         const existing = bizGroups.get(key);
         if (existing) {
           existing.names.push(participant.name);
         } else {
           bizGroups.set(key, {
-            dayIndex,
+            date: day.date,
             mealKey,
             mealLabels: biz,
             names: [participant.name],
@@ -328,7 +331,7 @@ function buildMealSection(participants: Participant[]): string {
   }
 
   const paidOrdered = [...paidGroups.values()].sort((a, b) => {
-    if (a.dayIndex !== b.dayIndex) return a.dayIndex - b.dayIndex;
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
     return a.mealKey.localeCompare(b.mealKey, "ko");
   });
 
@@ -337,19 +340,22 @@ function buildMealSection(participants: Participant[]): string {
     const perPerson = mealPayByCount(group.mealCount);
     const total = perPerson * people;
     const mealPart = group.mealLabels.join(", ");
-    return group.mealCount === 3
-      ? `${won(perPerson)} × ${people}명 = ${won(total)} (${group.dayIndex}일차 ${mealPart} / ${formatNames(group.names)})`
-      : `${won(MEAL_UNIT_RATE)} × ${people}명 × ${group.mealCount}식 = ${won(total)} (${group.dayIndex}일차 ${mealPart} / ${formatNames(group.names)})`;
+    const dateLabel = formatAttachmentMealDate(group.date);
+    const detail =
+      group.mealCount === 3
+        ? `${won(perPerson)} × ${people}명 = ${won(total)} (${mealPart} / ${formatNames(group.names)})`
+        : `${won(MEAL_UNIT_RATE)} × ${people}명 × ${group.mealCount}식 = ${won(total)} (${mealPart} / ${formatNames(group.names)})`;
+    return `${dateLabel} : ${detail}`;
   });
 
   const bizOrdered = [...bizGroups.values()].sort((a, b) => {
-    if (a.dayIndex !== b.dayIndex) return a.dayIndex - b.dayIndex;
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
     return a.mealKey.localeCompare(b.mealKey, "ko");
   });
 
   const bizBodies = bizOrdered.map(
     (group) =>
-      `${group.dayIndex}일차 ${group.mealLabels.join(", ")} / ${formatNames(group.names)}`,
+      `${formatAttachmentMealDate(group.date)} : ${group.mealLabels.join(", ")} / ${formatNames(group.names)}`,
   );
 
   return joinLines([
